@@ -94,7 +94,7 @@ export default function Home() {
 
   const closeProject = () => {
     setModalOpen(false);
-    window.setTimeout(() => setModal(null), 720);
+    window.setTimeout(() => setModal(null), 800);
   };
 
   return <main ref={mainRef}>
