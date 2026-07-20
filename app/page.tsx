@@ -22,17 +22,17 @@ const filters = ["全部", "品牌识别", "海报设计", "包装设计", "数�
 
 function Artwork({ project }: { project: Project }) {
   const v = project.visual;
-  return <div className={`art art-${v}`} data-parallax>
+  return <span className={`art art-${v}`} data-parallax>
     {v === "brand" && <><b>山</b><em>自然为序<br/>万物有形</em></>}
     {v === "poster" && <><b>NEW<br/>VOICE</b><i>声 音<br/>无 界</i></>}
-    {v === "package" && <><div className="box"><b>青野</b><small>GREEN FIELD</small></div><em>01 / 03</em></>}
-    {v === "digital" && <><div className="orb"/><b>FRAME<br/>24—06</b></>}
+    {v === "package" && <><span className="box"><b>青野</b><small>GREEN FIELD</small></span><em>01 / 03</em></>}
+    {v === "digital" && <><span className="orb"/><b>FRAME<br/>24—06</b></>}
     {v === "typecity" && <><b>字<br/>城</b><i>TYPE<br/>CITY</i><em>SH / BJ / GZ / CD</em></>}
-    {v === "muyu" && <><div className="muyu-mark">木<br/>屿</div><b>CULTURE<br/>IN MOTION</b></>}
-    {v === "oneday" && <><div className="tea tea-a">06:30</div><div className="tea tea-b">18:45</div><b>山中一日</b></>}
-    {v === "morph" && <><div className="morph-grid"/><b>MORPH<br/>26</b></>}
+    {v === "muyu" && <><span className="muyu-mark">木<br/>屿</span><b>CULTURE<br/>IN MOTION</b></>}
+    {v === "oneday" && <><span className="tea tea-a">06:30</span><span className="tea tea-b">18:45</span><b>山中一日</b></>}
+    {v === "morph" && <><span className="morph-grid"/><b>MORPH<br/>26</b></>}
     <span className="view">查看设计详情 ↓</span>
-  </div>;
+  </span>;
 }
 
 export default function Home() {
