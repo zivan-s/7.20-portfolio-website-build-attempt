@@ -39,14 +39,25 @@ export default function Home() {
   const [active, setActive] = useState("全部");
   const [menuOpen, setMenuOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
   const mainRef = useRef<HTMLElement>(null);
   const visible = active === "全部" ? projects : projects.filter((p) => p.category === active);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) return;
+    if (reduce) { setRevealed(new Set(projects.map((project) => project.id))); return; }
     const reveal = new IntersectionObserver((entries) => entries.forEach((entry) => {
-      if (entry.isIntersecting) { entry.target.classList.add("is-visible"); reveal.unobserve(entry.target); }
+      if (!entry.isIntersecting) return;
+      const projectId = (entry.target as HTMLElement).dataset.projectId;
+      if (projectId) {
+        setRevealed((current) => {
+          if (current.has(projectId)) return current;
+          const next = new Set(current); next.add(projectId); return next;
+        });
+      } else {
+        entry.target.classList.add("is-visible");
+      }
+      reveal.unobserve(entry.target);
     }), { threshold:.13, rootMargin:"0px 0px -6%" });
     document.querySelectorAll("[data-reveal]").forEach((el) => reveal.observe(el));
     let frame = 0;
@@ -83,7 +94,7 @@ export default function Home() {
     <section className="work" id="work">
       <div className="section-heading" data-reveal><h2>精选作品 <sup>{String(projects.length).padStart(2,"0")}</sup></h2><div className="filters" role="group" aria-label="筛选作品">{filters.map((f) => <button key={f} className={active===f?"active":""} onClick={() => { setActive(f); setExpanded(null); }}>{f}</button>)}</div></div>
       <div className="project-grid">
-        {visible.map((project) => <article className={`project ${expanded===project.id?"expanded":""}`} key={project.id} data-reveal>
+        {visible.map((project) => <article className={`project ${revealed.has(project.id)?"is-visible":""} ${expanded===project.id?"expanded":""}`} key={project.id} data-reveal data-project-id={project.id}>
           <button className="project-trigger" onClick={() => toggle(project.id)} aria-expanded={expanded===project.id} aria-controls={`detail-${project.id}`}>
             <Artwork project={project}/>
             <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>{expanded===project.id?"收起 −":"详情 +"}</i></span>
