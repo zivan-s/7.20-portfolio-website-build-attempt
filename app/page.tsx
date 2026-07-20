@@ -87,7 +87,7 @@ export default function Home() {
     <section className="hero" id="top">
       <div className="hero-orbit" aria-hidden="true" />
       <div className="eyebrow">独立视觉设计师 · 上海 / 全球合作</div>
-      <h1>让想法<br/>成为<span>视觉。</span></h1>
+      <h1><span className="hero-line">让想法</span><span className="hero-line hero-line-accent">成为视觉。</span></h1>
       <div className="hero-note"><span>↘</span><p>专注品牌识别、平面与数字视觉。<br/>用清晰的设计，创造持久的印象。</p></div>
     </section>
 
@@ -111,6 +111,10 @@ export default function Home() {
 
     <section className="process" data-reveal><div className="process-label">设计方法 / PROCESS</div><div className="process-steps">{[["01","理解","从目标与语境开始"],["02","提炼","建立清晰的核心概念"],["03","构建","让系统覆盖每个触点"],["04","落地","用细节完成真实体验"]].map(([n,t,d]) => <div key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></div>)}</div></section>
     <section className="about" id="about" data-reveal><div className="about-label">关于 / ABOUT</div><p>好设计不是装饰，<br/>而是让复杂的事变得<span>清楚、准确、有感觉。</span></p><div className="services"><span>品牌策略与视觉识别</span><span>平面与编辑设计</span><span>包装与数字视觉</span></div></section>
-    <footer><div><span>有项目想法？</span><a href="mailto:hello@example.com">让我们聊聊 ↗</a></div><p>© 2026 XU DESIGN STUDIO</p><a href="#top">回到顶部 ↑</a></footer>
+    <footer id="contact">
+      <div className="contact-kicker"><span>联系 / CONTACT</span><span>上海 · 可远程合作</span></div>
+      <div className="contact-main"><p>有一个想法，<br/>值得被好好看见？</p><a href="mailto:hello@example.com">让我们聊聊 <span>↗</span></a></div>
+      <div className="contact-foot"><p>© 2026 XU DESIGN STUDIO</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM</a><a href="#top">回到顶部 ↑</a></div>
+    </footer>
   </main>;
 }
