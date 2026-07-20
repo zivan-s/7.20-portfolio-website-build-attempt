@@ -82,6 +82,7 @@ export default function Home() {
     if (!modal) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    if (modalOriginRef.current) modalOriginRef.current.style.visibility = "hidden";
     const frame = requestAnimationFrame(() => setModalOpen(true));
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") closeProject(); };
     window.addEventListener("keydown", onKeyDown);
@@ -89,6 +90,7 @@ export default function Home() {
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
+      if (modalOriginRef.current) modalOriginRef.current.style.visibility = "";
       if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
   }, [modal]);
@@ -104,6 +106,7 @@ export default function Home() {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     closeTimerRef.current = null;
     closingRef.current = false;
+    if (modalOriginRef.current) modalOriginRef.current.style.visibility = "";
     modalOriginRef.current = null;
     setModal(null);
     setModalRect(null);
@@ -157,7 +160,7 @@ export default function Home() {
       <button className="modal-scrim" onClick={closeProject} aria-label="关闭项目详情" />
       <div className="modal-stage" style={{ "--from-top":`${modalRect.top}px`, "--from-left":`${modalRect.left}px`, "--from-width":`${modalRect.width}px`, "--from-height":`${modalRect.height}px` } as React.CSSProperties}>
         <div className="modal-card" onTransitionEnd={(event) => { if (!modalOpen && event.target === event.currentTarget && event.propertyName === "transform") finishClose(); }}>
-          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal}/><span className="project-meta"><span>{modal.id}</span><strong>{modal.title}</strong><span>{modal.category}</span><time>{modal.year}</time></span></div>
+          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal}/><span className="project-meta"><span>{modal.id}</span><strong>{modal.title}</strong><span>{modal.category}</span><time>{modal.year}</time><i>翻转查看 ↗</i></span></div>
           <div className="modal-face modal-back">
             <button className="modal-close" onClick={closeProject} aria-label="退出项目详情"><span>退出</span><i>×</i></button>
             <div className="modal-back-head"><span>{modal.id} / {modal.year}</span><span>{modal.category}</span></div>
