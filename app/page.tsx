@@ -38,7 +38,8 @@ function Artwork({ project }: { project: Project }) {
 export default function Home() {
   const [active, setActive] = useState("全部");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [modal, setModal] = useState<{ project: Project; rect: DOMRect } | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
   const mainRef = useRef<HTMLElement>(null);
   const visible = active === "全部" ? projects : projects.filter((p) => p.category === active);
@@ -73,7 +74,28 @@ export default function Home() {
     return () => { reveal.disconnect(); window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
   }, [active]);
 
-  const toggle = (id: string) => setExpanded(expanded === id ? null : id);
+  useEffect(() => {
+    if (!modal) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const frame = requestAnimationFrame(() => setModalOpen(true));
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") closeProject(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [modal]);
+
+  const openProject = (project: Project, target: HTMLElement) => {
+    setModal({ project, rect: target.getBoundingClientRect() });
+  };
+
+  const closeProject = () => {
+    setModalOpen(false);
+    window.setTimeout(() => setModal(null), 720);
+  };
 
   return <main ref={mainRef}>
     <div className="scroll-progress" aria-hidden="true" />
@@ -92,22 +114,31 @@ export default function Home() {
     </section>
 
     <section className="work" id="work">
-      <div className="section-heading" data-reveal><h2>精选作品 <sup>{String(projects.length).padStart(2,"0")}</sup></h2><div className="filters" role="group" aria-label="筛选作品">{filters.map((f) => <button key={f} className={active===f?"active":""} onClick={() => { setActive(f); setExpanded(null); }}>{f}</button>)}</div></div>
+      <div className="section-heading" data-reveal><h2>精选作品 <sup>{String(projects.length).padStart(2,"0")}</sup></h2><div className="filters" role="group" aria-label="筛选作品">{filters.map((f) => <button key={f} className={active===f?"active":""} onClick={() => setActive(f)}>{f}</button>)}</div></div>
       <div className="project-grid">
-        {visible.map((project) => <article className={`project ${revealed.has(project.id)?"is-visible":""} ${expanded===project.id?"expanded":""}`} key={project.id} data-reveal data-project-id={project.id}>
-          <button className="project-trigger" onClick={() => toggle(project.id)} aria-expanded={expanded===project.id} aria-controls={`detail-${project.id}`}>
+        {visible.map((project) => <article className={`project ${revealed.has(project.id)?"is-visible":""}`} key={project.id} data-reveal data-project-id={project.id}>
+          <button className="project-trigger" onClick={(event) => openProject(project, event.currentTarget)} aria-label={`查看 ${project.title} 详情`}>
             <Artwork project={project}/>
-            <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>{expanded===project.id?"收起 −":"详情 +"}</i></span>
+            <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>翻转查看 ↗</i></span>
           </button>
-          <div className="project-detail" id={`detail-${project.id}`} aria-hidden={expanded!==project.id}>
-            <div className="detail-intro"><span>项目概述 / OVERVIEW</span><h3>{project.brief}</h3></div>
-            <p>{project.concept}</p>
-            <div className="detail-scope"><span>设计范围</span>{project.scope.map((item) => <b key={item}>{item}</b>)}</div>
-            <div className="detail-foot"><div className="swatches">{project.palette.map((c) => <i key={c} style={{background:c}} title={c}/>)}</div><strong>{project.stat}</strong></div>
-          </div>
         </article>)}
       </div>
     </section>
+
+    {modal && <div className={`project-modal ${modalOpen ? "is-open" : ""}`} role="dialog" aria-modal="true" aria-label={`${modal.project.title} 项目详情`}>
+      <button className="modal-scrim" onClick={closeProject} aria-label="关闭项目详情" />
+      <div className="modal-stage" style={{ "--from-top":`${modal.rect.top}px`, "--from-left":`${modal.rect.left}px`, "--from-width":`${modal.rect.width}px`, "--from-height":`${modal.rect.height}px` } as React.CSSProperties}>
+        <div className="modal-card">
+          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal.project}/><span className="project-meta"><span>{modal.project.id}</span><strong>{modal.project.title}</strong><span>{modal.project.category}</span><time>{modal.project.year}</time></span></div>
+          <div className="modal-face modal-back">
+            <button className="modal-close" onClick={closeProject} aria-label="退出项目详情"><span>退出</span><i>×</i></button>
+            <div className="modal-back-head"><span>{modal.project.id} / {modal.project.year}</span><span>{modal.project.category}</span></div>
+            <div className="modal-back-copy"><p>项目概述 / OVERVIEW</p><h3>{modal.project.brief}</h3><div className="modal-description">{modal.project.concept}</div></div>
+            <div className="modal-back-foot"><div className="detail-scope"><span>设计范围</span>{modal.project.scope.map((item) => <b key={item}>{item}</b>)}</div><div className="detail-foot"><div className="swatches">{modal.project.palette.map((c) => <i key={c} style={{background:c}} title={c}/>)}</div><strong>{modal.project.stat}</strong></div></div>
+          </div>
+        </div>
+      </div>
+    </div>}
 
     <section className="process" data-reveal><div className="process-label">设计方法 / PROCESS</div><div className="process-steps">{[["01","理解","从目标与语境开始"],["02","提炼","建立清晰的核心概念"],["03","构建","让系统覆盖每个触点"],["04","落地","用细节完成真实体验"]].map(([n,t,d]) => <div key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></div>)}</div></section>
     <section className="about" id="about" data-reveal><div className="about-label">关于 / ABOUT</div><p>好设计不是装饰，<br/>而是让复杂的事变得<span>清楚、准确、有感觉。</span></p><div className="services"><span>品牌策略与视觉识别</span><span>平面与编辑设计</span><span>包装与数字视觉</span></div></section>
