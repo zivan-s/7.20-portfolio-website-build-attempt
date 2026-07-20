@@ -20,6 +20,10 @@ const projects: Project[] = [
 
 const filters = ["全部", "品牌识别", "海报设计", "包装设计", "数字视觉"];
 
+function Arrow({ direction = "ne" }: { direction?: "ne" | "down" | "up" }) {
+  return <span className={`line-arrow arrow-${direction}`} aria-hidden="true" />;
+}
+
 function Artwork({ project }: { project: Project }) {
   const v = project.visual;
   return <span className={`art art-${v}`} data-parallax>
@@ -31,7 +35,7 @@ function Artwork({ project }: { project: Project }) {
     {v === "muyu" && <><span className="muyu-mark">木<br/>屿</span><b>CULTURE<br/>IN MOTION</b></>}
     {v === "oneday" && <><span className="tea tea-a">06:30</span><span className="tea tea-b">18:45</span><b>山中一日</b></>}
     {v === "morph" && <><span className="morph-grid"/><b>MORPH<br/>26</b></>}
-    <span className="view">查看设计详情 ↓</span>
+    <span className="view">查看设计详情 <Arrow direction="down" /></span>
   </span>;
 }
 
@@ -130,6 +134,7 @@ export default function Home() {
 
   return <main ref={mainRef}>
     <div className="scroll-progress" aria-hidden="true" />
+    <div className="journey-rail" aria-hidden="true"><span>01</span><i><b /></i><em>END</em></div>
     <header className="site-header">
       <a className="wordmark" href="#top" aria-label="返回首页">序<span>®</span></a>
       <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="main-nav">{menuOpen ? "关闭" : "菜单"}</button>
@@ -141,7 +146,7 @@ export default function Home() {
       <div className="hero-orbit" aria-hidden="true" />
       <div className="eyebrow">独立视觉设计师 · 上海 / 全球合作</div>
       <h1><span className="hero-line">让想法</span><span className="hero-line hero-line-accent">成为视觉。</span></h1>
-      <div className="hero-note"><span>↘</span><p>专注品牌识别、平面与数字视觉。<br/>用清晰的设计，创造持久的印象。</p></div>
+      <div className="hero-note"><Arrow direction="down" /><p>专注品牌识别、平面与数字视觉。<br/>用清晰的设计，创造持久的印象。</p></div>
     </section>
 
     <section className="work" id="work">
@@ -150,7 +155,7 @@ export default function Home() {
         {visible.map((project) => <article className={`project ${revealed.has(project.id)?"is-visible":""}`} key={project.id} data-reveal data-project-id={project.id}>
           <button className="project-trigger" onClick={(event) => openProject(project, event.currentTarget)} aria-label={`查看 ${project.title} 详情`}>
             <Artwork project={project}/>
-            <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>翻转查看 ↗</i></span>
+            <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>翻转查看 <Arrow /></i></span>
           </button>
         </article>)}
       </div>
@@ -160,7 +165,7 @@ export default function Home() {
       <button className="modal-scrim" onClick={closeProject} aria-label="关闭项目详情" />
       <div className="modal-stage" style={{ "--from-top":`${modalRect.top}px`, "--from-left":`${modalRect.left}px`, "--from-width":`${modalRect.width}px`, "--from-height":`${modalRect.height}px` } as React.CSSProperties}>
         <div className="modal-card" onTransitionEnd={(event) => { if (!modalOpen && event.target === event.currentTarget && event.propertyName === "transform") finishClose(); }}>
-          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal}/><span className="project-meta"><span>{modal.id}</span><strong>{modal.title}</strong><span>{modal.category}</span><time>{modal.year}</time><i>翻转查看 ↗</i></span></div>
+          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal}/><span className="project-meta"><span>{modal.id}</span><strong>{modal.title}</strong><span>{modal.category}</span><time>{modal.year}</time><i>翻转查看 <Arrow /></i></span></div>
           <div className="modal-face modal-back">
             <button className="modal-close" onClick={closeProject} aria-label="退出项目详情"><span>退出</span><i>×</i></button>
             <div className="modal-back-head"><span>{modal.id} / {modal.year}</span><span>{modal.category}</span></div>
@@ -175,8 +180,8 @@ export default function Home() {
     <section className="about" id="about" data-reveal><div className="about-label">关于 / ABOUT</div><p>好设计不是装饰，<br/>而是让复杂的事变得<span>清楚、准确、有感觉。</span></p><div className="services"><span>品牌策略与视觉识别</span><span>平面与编辑设计</span><span>包装与数字视觉</span></div></section>
     <footer id="contact">
       <div className="contact-kicker"><span>联系 / CONTACT</span><span>上海 · 可远程合作</span></div>
-      <div className="contact-main"><p>有一个想法，<br/>值得被好好看见？</p><a href="mailto:hello@example.com">让我们聊聊 <span>↗</span></a></div>
-      <div className="contact-foot"><p>© 2026 XU DESIGN STUDIO</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM</a><a href="#top">回到顶部 ↑</a></div>
+      <div className="contact-main"><p>有一个想法，<br/>值得被好好看见？</p><a href="mailto:hello@example.com">让我们聊聊 <Arrow /></a></div>
+      <div className="contact-foot"><p>© 2026 XU DESIGN STUDIO</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM</a><a href="#top">回到顶部 <Arrow direction="up" /></a></div>
     </footer>
   </main>;
 }
