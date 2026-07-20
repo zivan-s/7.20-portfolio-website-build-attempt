@@ -38,10 +38,14 @@ function Artwork({ project }: { project: Project }) {
 export default function Home() {
   const [active, setActive] = useState("全部");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [modal, setModal] = useState<{ project: Project; rect: DOMRect } | null>(null);
+  const [modal, setModal] = useState<Project | null>(null);
+  const [modalRect, setModalRect] = useState<DOMRect | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
   const mainRef = useRef<HTMLElement>(null);
+  const modalOriginRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const closingRef = useRef(false);
   const visible = active === "全部" ? projects : projects.filter((p) => p.category === active);
 
   useEffect(() => {
@@ -85,16 +89,40 @@ export default function Home() {
       cancelAnimationFrame(frame);
       window.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = previousOverflow;
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
   }, [modal]);
 
   const openProject = (project: Project, target: HTMLElement) => {
-    setModal({ project, rect: target.getBoundingClientRect() });
+    modalOriginRef.current = target;
+    closingRef.current = false;
+    setModalRect(target.getBoundingClientRect());
+    setModal(project);
+  };
+
+  const finishClose = () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+    closingRef.current = false;
+    modalOriginRef.current = null;
+    setModal(null);
+    setModalRect(null);
   };
 
   const closeProject = () => {
-    setModalOpen(false);
-    window.setTimeout(() => setModal(null), 800);
+    if (closingRef.current) return;
+    closingRef.current = true;
+    const origin = modalOriginRef.current;
+    if (origin) setModalRect(origin.getBoundingClientRect());
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setModalOpen(false);
+      finishClose();
+      return;
+    }
+    requestAnimationFrame(() => {
+      setModalOpen(false);
+      closeTimerRef.current = window.setTimeout(finishClose, 950);
+    });
   };
 
   return <main ref={mainRef}>
@@ -125,16 +153,16 @@ export default function Home() {
       </div>
     </section>
 
-    {modal && <div className={`project-modal ${modalOpen ? "is-open" : ""}`} role="dialog" aria-modal="true" aria-label={`${modal.project.title} 项目详情`}>
+    {modal && modalRect && <div className={`project-modal ${modalOpen ? "is-open" : ""}`} role="dialog" aria-modal="true" aria-label={`${modal.title} 项目详情`}>
       <button className="modal-scrim" onClick={closeProject} aria-label="关闭项目详情" />
-      <div className="modal-stage" style={{ "--from-top":`${modal.rect.top}px`, "--from-left":`${modal.rect.left}px`, "--from-width":`${modal.rect.width}px`, "--from-height":`${modal.rect.height}px` } as React.CSSProperties}>
-        <div className="modal-card">
-          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal.project}/><span className="project-meta"><span>{modal.project.id}</span><strong>{modal.project.title}</strong><span>{modal.project.category}</span><time>{modal.project.year}</time></span></div>
+      <div className="modal-stage" style={{ "--from-top":`${modalRect.top}px`, "--from-left":`${modalRect.left}px`, "--from-width":`${modalRect.width}px`, "--from-height":`${modalRect.height}px` } as React.CSSProperties}>
+        <div className="modal-card" onTransitionEnd={(event) => { if (!modalOpen && event.target === event.currentTarget && event.propertyName === "transform") finishClose(); }}>
+          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal}/><span className="project-meta"><span>{modal.id}</span><strong>{modal.title}</strong><span>{modal.category}</span><time>{modal.year}</time></span></div>
           <div className="modal-face modal-back">
             <button className="modal-close" onClick={closeProject} aria-label="退出项目详情"><span>退出</span><i>×</i></button>
-            <div className="modal-back-head"><span>{modal.project.id} / {modal.project.year}</span><span>{modal.project.category}</span></div>
-            <div className="modal-back-copy"><p>项目概述 / OVERVIEW</p><h3>{modal.project.brief}</h3><div className="modal-description">{modal.project.concept}</div></div>
-            <div className="modal-back-foot"><div className="detail-scope"><span>设计范围</span>{modal.project.scope.map((item) => <b key={item}>{item}</b>)}</div><div className="detail-foot"><div className="swatches">{modal.project.palette.map((c) => <i key={c} style={{background:c}} title={c}/>)}</div><strong>{modal.project.stat}</strong></div></div>
+            <div className="modal-back-head"><span>{modal.id} / {modal.year}</span><span>{modal.category}</span></div>
+            <div className="modal-back-copy"><p>项目概述 / OVERVIEW</p><h3>{modal.brief}</h3><div className="modal-description">{modal.concept}</div></div>
+            <div className="modal-back-foot"><div className="detail-scope"><span>设计范围</span>{modal.scope.map((item) => <b key={item}>{item}</b>)}</div><div className="detail-foot"><div className="swatches">{modal.palette.map((c) => <i key={c} style={{background:c}} title={c}/>)}</div><strong>{modal.stat}</strong></div></div>
           </div>
         </div>
       </div>
