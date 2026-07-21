@@ -13,10 +13,8 @@
 # testing
 /coverage
 
-# next.js
-/.next/
-/.vinext/
-/out/
+# build output
+/static-dist/
 
 # misc
 .DS_Store
@@ -31,11 +29,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
-# vercel
-.vercel
-
-# typescript
-next-env.d.ts
+# legacy build output
 /dist/
 /.wrangler/
 /outputs/
