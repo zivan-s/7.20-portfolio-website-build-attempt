@@ -20,6 +20,10 @@ const projects: Project[] = [
 
 const filters = ["全部", "品牌识别", "海报设计", "包装设计", "数字视觉"];
 
+function Arrow({ direction = "ne" }: { direction?: "ne" | "down" | "up" }) {
+  return <span className={`line-arrow arrow-${direction}`} aria-hidden="true" />;
+}
+
 function Artwork({ project }: { project: Project }) {
   const v = project.visual;
   return <span className={`art art-${v}`} data-parallax>
@@ -31,16 +35,21 @@ function Artwork({ project }: { project: Project }) {
     {v === "muyu" && <><span className="muyu-mark">木<br/>屿</span><b>CULTURE<br/>IN MOTION</b></>}
     {v === "oneday" && <><span className="tea tea-a">06:30</span><span className="tea tea-b">18:45</span><b>山中一日</b></>}
     {v === "morph" && <><span className="morph-grid"/><b>MORPH<br/>26</b></>}
-    <span className="view">查看设计详情 ↓</span>
+    <span className="view">查看设计详情 <Arrow direction="down" /></span>
   </span>;
 }
 
 export default function Home() {
   const [active, setActive] = useState("全部");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [modal, setModal] = useState<Project | null>(null);
+  const [modalRect, setModalRect] = useState<DOMRect | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
   const mainRef = useRef<HTMLElement>(null);
+  const modalOriginRef = useRef<HTMLElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const closingRef = useRef(false);
   const visible = active === "全部" ? projects : projects.filter((p) => p.category === active);
 
   useEffect(() => {
@@ -73,10 +82,59 @@ export default function Home() {
     return () => { reveal.disconnect(); window.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
   }, [active]);
 
-  const toggle = (id: string) => setExpanded(expanded === id ? null : id);
+  useEffect(() => {
+    if (!modal) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    if (modalOriginRef.current) modalOriginRef.current.style.visibility = "hidden";
+    const frame = requestAnimationFrame(() => setModalOpen(true));
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") closeProject(); };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      if (modalOriginRef.current) modalOriginRef.current.style.visibility = "";
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, [modal]);
+
+  const openProject = (project: Project, target: HTMLElement) => {
+    modalOriginRef.current = target;
+    closingRef.current = false;
+    setModalRect(target.getBoundingClientRect());
+    setModal(project);
+  };
+
+  const finishClose = () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = null;
+    closingRef.current = false;
+    if (modalOriginRef.current) modalOriginRef.current.style.visibility = "";
+    modalOriginRef.current = null;
+    setModal(null);
+    setModalRect(null);
+  };
+
+  const closeProject = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    const origin = modalOriginRef.current;
+    if (origin) setModalRect(origin.getBoundingClientRect());
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setModalOpen(false);
+      finishClose();
+      return;
+    }
+    requestAnimationFrame(() => {
+      setModalOpen(false);
+      closeTimerRef.current = window.setTimeout(finishClose, 950);
+    });
+  };
 
   return <main ref={mainRef}>
     <div className="scroll-progress" aria-hidden="true" />
+    <div className="journey-rail" aria-hidden="true"><span>01</span><i><b /></i><em>END</em></div>
     <header className="site-header">
       <a className="wordmark" href="#top" aria-label="返回首页">序<span>®</span></a>
       <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="main-nav">{menuOpen ? "关闭" : "菜单"}</button>
@@ -87,30 +145,43 @@ export default function Home() {
     <section className="hero" id="top">
       <div className="hero-orbit" aria-hidden="true" />
       <div className="eyebrow">独立视觉设计师 · 上海 / 全球合作</div>
-      <h1>让想法<br/>成为<span>视觉。</span></h1>
-      <div className="hero-note"><span>↘</span><p>专注品牌识别、平面与数字视觉。<br/>用清晰的设计，创造持久的印象。</p></div>
+      <h1><span className="hero-line">让想法</span><span className="hero-line hero-line-accent">成为视觉。</span></h1>
+      <div className="hero-note"><Arrow direction="down" /><p>专注品牌识别、平面与数字视觉。<br/>用清晰的设计，创造持久的印象。</p></div>
     </section>
 
     <section className="work" id="work">
-      <div className="section-heading" data-reveal><h2>精选作品 <sup>{String(projects.length).padStart(2,"0")}</sup></h2><div className="filters" role="group" aria-label="筛选作品">{filters.map((f) => <button key={f} className={active===f?"active":""} onClick={() => { setActive(f); setExpanded(null); }}>{f}</button>)}</div></div>
+      <div className="section-heading" data-reveal><h2>精选作品 <sup>{String(projects.length).padStart(2,"0")}</sup></h2><div className="filters" role="group" aria-label="筛选作品">{filters.map((f) => <button key={f} className={active===f?"active":""} onClick={() => setActive(f)}>{f}</button>)}</div></div>
       <div className="project-grid">
-        {visible.map((project) => <article className={`project ${revealed.has(project.id)?"is-visible":""} ${expanded===project.id?"expanded":""}`} key={project.id} data-reveal data-project-id={project.id}>
-          <button className="project-trigger" onClick={() => toggle(project.id)} aria-expanded={expanded===project.id} aria-controls={`detail-${project.id}`}>
+        {visible.map((project) => <article className={`project ${revealed.has(project.id)?"is-visible":""}`} key={project.id} data-reveal data-project-id={project.id}>
+          <button className="project-trigger" onClick={(event) => openProject(project, event.currentTarget)} aria-label={`查看 ${project.title} 详情`}>
             <Artwork project={project}/>
-            <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>{expanded===project.id?"收起 −":"详情 +"}</i></span>
+            <span className="project-meta"><span>{project.id}</span><strong>{project.title}</strong><span>{project.category}</span><time>{project.year}</time><i>翻转查看 <Arrow /></i></span>
           </button>
-          <div className="project-detail" id={`detail-${project.id}`} aria-hidden={expanded!==project.id}>
-            <div className="detail-intro"><span>项目概述 / OVERVIEW</span><h3>{project.brief}</h3></div>
-            <p>{project.concept}</p>
-            <div className="detail-scope"><span>设计范围</span>{project.scope.map((item) => <b key={item}>{item}</b>)}</div>
-            <div className="detail-foot"><div className="swatches">{project.palette.map((c) => <i key={c} style={{background:c}} title={c}/>)}</div><strong>{project.stat}</strong></div>
-          </div>
         </article>)}
       </div>
     </section>
 
+    {modal && modalRect && <div className={`project-modal ${modalOpen ? "is-open" : ""}`} role="dialog" aria-modal="true" aria-label={`${modal.title} 项目详情`}>
+      <button className="modal-scrim" onClick={closeProject} aria-label="关闭项目详情" />
+      <div className="modal-stage" style={{ "--from-top":`${modalRect.top}px`, "--from-left":`${modalRect.left}px`, "--from-width":`${modalRect.width}px`, "--from-height":`${modalRect.height}px` } as React.CSSProperties}>
+        <div className="modal-card" onTransitionEnd={(event) => { if (!modalOpen && event.target === event.currentTarget && event.propertyName === "transform") finishClose(); }}>
+          <div className="modal-face modal-front" aria-hidden="true"><Artwork project={modal}/><span className="project-meta"><span>{modal.id}</span><strong>{modal.title}</strong><span>{modal.category}</span><time>{modal.year}</time><i>翻转查看 <Arrow /></i></span></div>
+          <div className="modal-face modal-back">
+            <button className="modal-close" onClick={closeProject} aria-label="退出项目详情"><span>退出</span><i>×</i></button>
+            <div className="modal-back-head"><span>{modal.id} / {modal.year}</span><span>{modal.category}</span></div>
+            <div className="modal-back-copy"><p>项目概述 / OVERVIEW</p><h3>{modal.brief}</h3><div className="modal-description">{modal.concept}</div></div>
+            <div className="modal-back-foot"><div className="detail-scope"><span>设计范围</span>{modal.scope.map((item) => <b key={item}>{item}</b>)}</div><div className="detail-foot"><div className="swatches">{modal.palette.map((c) => <i key={c} style={{background:c}} title={c}/>)}</div><strong>{modal.stat}</strong></div></div>
+          </div>
+        </div>
+      </div>
+    </div>}
+
     <section className="process" data-reveal><div className="process-label">设计方法 / PROCESS</div><div className="process-steps">{[["01","理解","从目标与语境开始"],["02","提炼","建立清晰的核心概念"],["03","构建","让系统覆盖每个触点"],["04","落地","用细节完成真实体验"]].map(([n,t,d]) => <div key={n}><span>{n}</span><h3>{t}</h3><p>{d}</p></div>)}</div></section>
     <section className="about" id="about" data-reveal><div className="about-label">关于 / ABOUT</div><p>好设计不是装饰，<br/>而是让复杂的事变得<span>清楚、准确、有感觉。</span></p><div className="services"><span>品牌策略与视觉识别</span><span>平面与编辑设计</span><span>包装与数字视觉</span></div></section>
-    <footer><div><span>有项目想法？</span><a href="mailto:hello@example.com">让我们聊聊 ↗</a></div><p>© 2026 XU DESIGN STUDIO</p><a href="#top">回到顶部 ↑</a></footer>
+    <footer id="contact">
+      <div className="contact-kicker"><span>联系 / CONTACT</span><span>上海 · 可远程合作</span></div>
+      <div className="contact-main"><p>有一个想法，<br/>值得被好好看见？</p><a href="mailto:hello@example.com">让我们聊聊 <Arrow /></a></div>
+      <div className="contact-foot"><p>© 2026 XU DESIGN STUDIO</p><a href="mailto:hello@example.com">HELLO@EXAMPLE.COM</a><a href="#top">回到顶部 <Arrow direction="up" /></a></div>
+    </footer>
   </main>;
 }
